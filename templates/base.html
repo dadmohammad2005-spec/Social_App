@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SocialApp - Connect with Friends{% endblock %}</title>
+    
+    <!-- Tailwind CSS + Font Awesome + Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hover-scale {
+            transition: transform 0.3s ease;
+        }
+        .hover-scale:hover {
+            transform: scale(1.05);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="font-sans">
+    
+    {% if user.is_authenticated %}
+    <!-- Modern Navbar for Logged-in Users -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-8">
+                    <a href="{% url 'home' %}" class="flex items-center space-x-2">
+                        <i class="fas fa-globe text-2xl text-blue-600"></i>
+                        <span class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                            SocialApp
+                        </span>
+                    </a>
+                    
+                    <!-- Navigation Links -->
+                    <div class="hidden md:flex space-x-6">
+                        <a href="{% url 'home' %}" class="text-gray-700 hover:text-blue-600 transition duration-300">
+                            <i class="fas fa-home mr-2"></i>Home
+                        </a>
+                        <a href="{% url 'post_list' %}" class="text-gray-700 hover:text-blue-600 transition duration-300">
+                            <i class="fas fa-newspaper mr-2"></i>Posts
+                        </a>
+                        <a href="{% url 'chat_list' %}" class="text-gray-700 hover:text-blue-600 transition duration-300 relative" id="chat-link">
+                            <i class="fas fa-comment-dots mr-2"></i>Chat
+                            <span id="unread-badge" class="absolute -top-2 -right-4 bg-red-500 text-white text-xs rounded-full px-2 py-1 hidden"></span>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- User Menu -->
+                <div class="flex items-center space-x-4">
+                    <a href="{% url 'create_post' %}" class="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2 rounded-lg hover:shadow-lg transition duration-300">
+                        <i class="fas fa-plus mr-2"></i>Create Post
+                    </a>
+                    
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none">
+                            {% if user.profile_picture %}
+                            <img src="{{ user.profile_picture.url }}" class="w-10 h-10 rounded-full object-cover border-2 border-blue-500">
+                            {% else %}
+                            <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                                {{ user.username|first|upper }}
+                            </div>
+                            {% endif %}
+                            <i class="fas fa-chevron-down text-gray-600 text-sm"></i>
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div x-show="open" @click.away="open = false" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-2 z-50" style="display: none;">
+                            <a href="{% url 'profile' user.username %}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i>My Profile
+                            </a>
+                            <!-- <a href="{% url 'edit_profile' %}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-edit mr-2"></i>Edit Profile
+                            </a> -->
+
+                            <a href="{% url 'edit_profile' %}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-edit mr-2"></i>Edit Profile
+                            </a>
+                            <hr class="my-1">
+                            <a href="{% url 'logout' %}" class="block px-4 py-2 text-red-600 hover:bg-gray-100">
+                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+    
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-8 max-w-7xl animate-fade-in">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="mb-4 p-4 rounded-lg shadow-lg transform transition-all duration-500 {% if message.tags == 'success' %}bg-green-100 border-l-4 border-green-500 text-green-700{% elif message.tags == 'error' %}bg-red-100 border-l-4 border-red-500 text-red-700{% else %}bg-blue-100 border-l-4 border-blue-500 text-blue-700{% endif %}">
+                <div class="flex items-center">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} mr-3"></i>
+                    <span>{{ message }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% block content %}
+        {% endblock %}
+    </div>
+    
+    <!-- Alpine.js for dropdown -->
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@2.8.2/dist/alpine.min.js" defer></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <script>
+        function updateUnreadCount() {
+            $.get('/chat/unread-count/')
+                .done(function(data) {
+                    if (data.unread_count > 0) {
+                        $('#unread-badge').text(data.unread_count).removeClass('hidden');
+                    } else {
+                        $('#unread-badge').addClass('hidden');
+                    }
+                })
+                .fail(function() {
+                    // User not authenticated - do nothing
+                    $('#unread-badge').addClass('hidden');
+                });
+        }
+        
+        // Start updating only if user is logged in
+        {% if user.is_authenticated %}
+        $(document).ready(function() {
+            updateUnreadCount();
+            setInterval(updateUnreadCount, 5000);
+        });
+        {% endif %}
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
